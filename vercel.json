@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "npm ci && npm run build",
+  "buildCommand": "npm ci && npm run build && if [ \"$VERCEL_ENV\" = \"production\" ]; then php artisan migrate --force; fi",
   "outputDirectory": "public",
   "functions": {
     "api/*.php": {
