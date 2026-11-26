@@ -14,7 +14,13 @@ class Check2FA
         $user = Auth::user();
 
         // If user has 2FA enabled but hasn't verified it in the session yet
-        if ($user && $user->google2fa_secret && !session('2fa_verified')) {
+        if (
+            $user
+            && config('security.two_factor_enabled', true)
+            && $user->is_2fa_enabled
+            && $user->google2fa_secret
+            && ! session('2fa_verified')
+        ) {
             return redirect()->route('2fa.verify');
         }
 

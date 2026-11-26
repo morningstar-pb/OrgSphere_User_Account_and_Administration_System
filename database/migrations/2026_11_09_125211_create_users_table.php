@@ -15,6 +15,7 @@ return new class extends Migration
             $table->id();
             $table->string('username')->unique();
             $table->string('email')->unique(); // This column is required
+            $table->string('department')->nullable();
             $table->string('password');
             $table->enum('role', ['admin', 'standard'])->default('standard');
             $table->string('google_2fa_secret')->nullable();

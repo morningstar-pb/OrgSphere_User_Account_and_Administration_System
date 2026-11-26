@@ -1,13 +1,14 @@
 @extends('layouts.app')
 
-@section('title', 'Admin Dashboard - IETI System')
+@section('title', 'Admin Dashboard - ' . config('app.name'))
 
 @section('content')
 <div class="container py-4">
+    <!-- Header Section -->
     <div class="row mb-4">
         <div class="col-md-12">
             <h2 class="fw-bold"><i class="fas fa-tachometer-alt me-2 text-info"></i>Admin Dashboard</h2>
-            <p class="text-muted small">Welcome back, {{ Auth::user()->username }}! System overview and quick management console.</p>
+            <p class="text-muted small">Welcome back, {{ Auth::user()->name ?? Auth::user()->username }}! System overview and quick management console.</p>
         </div>
     </div>
 
@@ -18,75 +19,112 @@
         </div>
     @endif
 
-    @if($errors->any())
-        <div class="alert alert-danger alert-dismissible fade show" role="alert">
-            <i class="fas fa-exclamation-circle me-1"></i> {{ $errors->first() }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    <!-- Metric Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm bg-primary text-white h-100">
+                <div class="card-body d-flex align-items-center justify-content-between p-4">
+                    <div>
+                        <h6 class="text-uppercase fw-semibold mb-1 opacity-75">Total Users</h6>
+                        <h2 class="display-6 fw-bold mb-0">{{ $totalUsers }}</h2>
+                    </div>
+                    <i class="fas fa-users fa-3x opacity-50"></i>
+                </div>
+            </div>
         </div>
-    @endif
 
-    <!-- Statistics Cards -->
-    <div class="row mb-4">
-        <div class="col-md-4 mb-3">
-            <div class="card bg-primary text-white shadow-sm border-0">
-                <div class="card-body">
-                    <h5 class="card-title"><i class="fas fa-users me-2"></i>Total Users</h5>
-                    <h3 class="fw-bold mb-0">{{ $totalUsers ?? 0 }}</h3>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm bg-success text-white h-100">
+                <div class="card-body d-flex align-items-center justify-content-between p-4">
+                    <div>
+                        <h6 class="text-uppercase fw-semibold mb-1 opacity-75">Active Session</h6>
+                        <h2 class="h3 fw-bold mb-0">Secure</h2>
+                    </div>
+                    <i class="fas fa-shield-alt fa-3x opacity-50"></i>
                 </div>
             </div>
         </div>
-        <div class="col-md-4 mb-3">
-            <div class="card bg-success text-white shadow-sm border-0">
-                <div class="card-body">
-                    <h5 class="card-title"><i class="fas fa-shield-alt me-2"></i>Active Session</h5>
-                    <h3 class="fw-bold mb-0">Secure</h3>
+
+        @if(Auth::user()->role === 'admin')
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm bg-secondary text-white h-100">
+                <div class="card-body d-flex align-items-center justify-content-between p-4">
+                    <div>
+                        <h6 class="text-uppercase fw-semibold mb-1 opacity-75">System Backups</h6>
+                        <div class="d-flex gap-2 mt-2">
+                            <a href="{{ route('admin.backups') }}" class="btn btn-sm btn-light fw-semibold">Manage Backups</a>
+                            <a href="{{ route('admin.reports.index') }}" class="btn btn-sm btn-light fw-semibold">Reports</a>
+                            <a href="{{ route('admin.logs.errors') }}" class="btn btn-sm btn-light fw-semibold">Error Logs</a>
+                        </div>
+                    </div>
+                    <i class="fas fa-database fa-3x opacity-50"></i>
                 </div>
             </div>
-        </div>
-        <div class="col-md-4 mb-3">
-            <div class="card bg-dark text-white shadow-sm border-0">
-                <div class="card-body">
-                    <h5 class="card-title"><i class="fas fa-database me-2"></i>System Backups</h5>
-                    <a href="{{ route('admin.backups') }}" class="btn btn-outline-light btn-sm mt-1">Manage Backups</a>
-                </div>
-            </div>
+            @endif
         </div>
     </div>
 
-    <!-- Recent Users Management Section -->
+    <!-- Recent Users Overview Table -->
     <div class="card shadow-sm border-0 mb-4">
-        <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
-            <h5 class="mb-0"><i class="fas fa-user-shield me-2"></i>Recent Users Management</h5>
-            <a href="{{ route('admin.users') }}" class="btn btn-info btn-sm text-white fw-bold">View All Users</a>
+        <div class="card-header bg-body-tertiary d-flex justify-content-between align-items-center py-3">
+            <h5 class="mb-0 fw-bold">
+                <i class="fas fa-user-cog me-2 text-primary"></i>Recent Users Management
+            </h5>
+            <a href="{{ route('admin.users') }}" class="btn btn-sm btn-info text-white fw-semibold">
+                View All Users
+            </a>
         </div>
         <div class="card-body">
             <div class="table-responsive">
-                <table class="table table-hover align-middle">
+                <table class="table table-hover align-middle mb-0">
                     <thead>
                         <tr>
                             <th>#</th>
+                            <th>Full Name</th>
                             <th>Username</th>
                             <th>Email</th>
+                            <th>Department</th>
                             <th>Role</th>
                             <th>Status</th>
                             <th class="text-end">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
-                        @forelse($users ?? $recentUsers ?? [] as $index => $user)
+                        @forelse($recentUsers as $index => $user)
                             <tr>
-                                <td class="fw-bold">{{ method_exists($users ?? null, 'firstItem') ? $users->firstItem() + $index : $index + 1 }}</td>
+                                <td class="fw-bold">{{ $recentUsers->firstItem() + $index }}</td>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        @if($user->profile_picture)
+                                            <img src="{{ asset('storage/' . $user->profile_picture) }}" alt="Avatar" class="rounded-circle me-2" width="30" height="30" style="object-fit: cover;">
+                                        @else
+                                            <div class="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center me-2" style="width: 30px; height: 30px; font-size: 12px;">
+                                                {{ strtoupper(substr($user->name ?? $user->username, 0, 1)) }}
+                                            </div>
+                                        @endif
+                                        <span class="fw-bold">{{ $user->name ?? 'N/A' }}</span>
+                                    </div>
+                                </td>
                                 <td>{{ $user->username }}</td>
                                 <td>{{ $user->email }}</td>
                                 <td>
+                                    <span class="badge bg-secondary">{{ $user->department ?? 'N/A' }}</span>
+                                </td>
+                                <td>
+                                    @if(Auth::user()->role === 'admin')
                                     <form action="{{ route('admin.users.role', $user->id) }}" method="POST" class="d-inline">
                                         @csrf
                                         @method('PATCH')
                                         <select name="role" class="form-select form-select-sm d-inline-block w-auto" onchange="this.form.submit()">
-                                            <option value="user" {{ $user->role === 'user' ? 'selected' : '' }}>User</option>
+                                            <option value="manager" {{ $user->role === 'manager' ? 'selected' : '' }}>Manager</option>
+                                            <option value="staff" {{ $user->role === 'staff' ? 'selected' : '' }}>Staff</option>
+                                            <option value="guest" {{ $user->role === 'guest' ? 'selected' : '' }}>Guest</option>
                                             <option value="admin" {{ $user->role === 'admin' ? 'selected' : '' }}>Admin</option>
                                         </select>
                                     </form>
+                                    @else
+                                        <span class="badge bg-secondary">{{ ucfirst($user->role) }}</span>
+                                    @endif
                                 </td>
                                 <td>
                                     @if($user->is_active)
@@ -96,10 +134,10 @@
                                     @endif
                                 </td>
                                 <td class="text-end">
-                                    <!-- Toggle Status Button with Modal Trigger -->
+                                    @if($user->id !== Auth::id() && (Auth::user()->role === 'admin' || in_array($user->role, ['staff', 'guest'], true)))
                                     <button type="button" class="btn btn-sm {{ $user->is_active ? 'btn-outline-warning' : 'btn-outline-success' }}" 
                                             data-bs-toggle="modal" 
-                                            data-bs-target="#confirmActionModal" 
+                                            data-bs-target="#confirmDashboardModal" 
                                             data-action-url="{{ route('admin.users.toggle', $user->id) }}" 
                                             data-action-method="PATCH"
                                             data-action-title="{{ $user->is_active ? 'Deactivate User Account' : 'Activate User Account' }}"
@@ -109,71 +147,106 @@
                                             title="{{ $user->is_active ? 'Deactivate' : 'Activate' }}">
                                         <i class="fas {{ $user->is_active ? 'fa-ban' : 'fa-check' }}"></i>
                                     </button>
+                                    @endif
 
-                                    <!-- Delete Button with Modal Trigger -->
+                                    @if(Auth::user()->role === 'admin')
                                     <button type="button" class="btn btn-sm btn-outline-danger" 
                                             data-bs-toggle="modal" 
-                                            data-bs-target="#confirmActionModal" 
+                                            data-bs-target="#confirmDashboardModal" 
                                             data-action-url="{{ route('admin.users.destroy', $user->id) }}" 
                                             data-action-method="DELETE"
                                             data-action-title="Delete User Account"
                                             data-action-message="Are you sure you want to permanently delete user <strong>{{ $user->username }}</strong>? This action cannot be undone."
                                             data-btn-class="btn-danger"
                                             data-btn-text="Yes, Delete"
-                                            title="Delete">
+                                            title="Delete User">
                                         <i class="fas fa-trash-alt"></i>
                                     </button>
+                                    @endif
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="text-center text-muted py-3">No users found.</td>
+                                <td colspan="8" class="text-center text-muted py-4">No recent users found.</td>
                             </tr>
                         @endforelse
                     </tbody>
                 </table>
             </div>
-
-            @if(method_exists($users ?? null, 'links'))
-                <div class="d-flex justify-content-center mt-3">
-                    {{ $users->links() }}
-                </div>
-            @endif
+            
+            <div class="d-flex justify-content-center mt-3">
+                {{ $recentUsers->links('pagination::bootstrap-5') }}
+            </div>
         </div>
     </div>
 
-    <!-- System Audit Trail / History Section -->
-    <div class="card shadow-sm border-0 mb-4">
-        <div class="card-header bg-secondary text-white d-flex justify-content-between align-items-center">
-            <h5 class="mb-0"><i class="fas fa-history me-2"></i>System Activity History (Audit Trail)</h5>
-            <a href="{{ route('admin.audit') }}" class="btn btn-outline-light btn-sm">View Full Audit Log</a>
+    <!-- Audit Trail Widget (With Full Name & Department) -->
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-body-tertiary d-flex justify-content-between align-items-center py-3">
+            <h5 class="mb-0 fw-bold">
+                <i class="fas fa-history me-2 text-secondary"></i>System Activity History (Audit Trail)
+            </h5>
+            <a href="{{ route('admin.audit') }}" class="btn btn-sm btn-outline-secondary">
+                View Full Audit Log
+            </a>
         </div>
         <div class="card-body">
             <div class="table-responsive">
-                <table class="table table-striped table-hover align-middle small">
+                <table class="table table-hover align-middle mb-0">
                     <thead>
                         <tr>
                             <th>Timestamp</th>
-                            <th>User</th>
+                            <th>Full Name</th>
+                            <th>Username</th>
+                            <th>Department</th>
                             <th>Action Type</th>
                             <th>Description</th>
                             <th>IP Address</th>
                         </tr>
                     </thead>
                     <tbody>
-                        @forelse($auditTrails ?? [] as $audit)
+                        @forelse($auditTrails as $log)
                             <tr>
-                                <td>{{ $audit->created_at->format('M d, Y h:i:s A') }}</td>
-                                <td class="fw-bold">{{ $audit->user ? $audit->user->username : 'System / Guest' }}</td>
+                                <td class="small text-muted">{{ $log->created_at->format('M d, Y h:i:s A') }}</td>
+                                
+                                <!-- Full Name with Avatar -->
                                 <td>
-                                    <span class="badge bg-info text-dark">{{ $audit->action_type }}</span>
+                                    @if($log->user)
+                                        <div class="d-flex align-items-center">
+                                            @if($log->user->profile_picture)
+                                                <img src="{{ asset('storage/' . $log->user->profile_picture) }}" alt="Avatar" class="rounded-circle me-2" width="28" height="28" style="object-fit: cover;">
+                                            @else
+                                                <div class="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center me-2" style="width: 28px; height: 28px; font-size: 11px;">
+                                                    {{ strtoupper(substr($log->user->name ?? $log->user->username, 0, 1)) }}
+                                                </div>
+                                            @endif
+                                            <span class="fw-bold">{{ $log->user->name ?? 'N/A' }}</span>
+                                        </div>
+                                    @else
+                                        <span class="text-muted fst-italic">System / Deleted User</span>
+                                    @endif
                                 </td>
-                                <td>{{ $audit->description }}</td>
-                                <td class="text-muted">{{ $audit->ip_address }}</td>
+
+                                <td>{{ $log->user->username ?? 'N/A' }}</td>
+
+                                <!-- Department -->
+                                <td>
+                                    @if($log->user && $log->user->department)
+                                        <span class="badge bg-secondary">{{ $log->user->department }}</span>
+                                    @else
+                                        <span class="badge bg-light text-dark">N/A</span>
+                                    @endif
+                                </td>
+
+                                <td>
+                                    <span class="badge bg-info text-dark">{{ $log->action_type }}</span>
+                                </td>
+                                <td>{{ $log->description }}</td>
+                                <td><code>{{ $log->ip_address }}</code></td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" class="text-center text-muted py-3">No audit history recorded yet.</td>
+                                <td colspan="7" class="text-center text-muted py-4">No recent activity logged.</td>
                             </tr>
                         @endforelse
                     </tbody>
@@ -183,33 +256,32 @@
     </div>
 </div>
 
-<!-- Universal Confirmation Modal -->
-<div class="modal fade" id="confirmActionModal" tabindex="-1" aria-labelledby="confirmActionModalLabel" aria-hidden="true">
+<!-- Modal for Quick Actions -->
+<div class="modal fade" id="confirmDashboardModal" tabindex="-1" aria-labelledby="confirmDashboardModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
-            <form id="confirmActionForm" method="POST">
+            <form id="confirmDashboardForm" method="POST">
                 @csrf
-                <input type="hidden" name="_method" id="confirmActionMethod" value="POST">
+                <input type="hidden" name="_method" id="confirmDashboardMethod" value="POST">
                 <div class="modal-header">
-                    <h5 class="modal-title fw-bold" id="confirmActionModalLabel">Confirm Action</h5>
+                    <h5 class="modal-title fw-bold" id="confirmDashboardModalLabel">Confirm Action</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
-                    <p id="confirmActionText" class="mb-0">Are you sure you want to perform this action?</p>
+                    <p id="confirmDashboardText" class="mb-0">Are you sure you want to perform this action?</p>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" id="confirmActionBtn" class="btn btn-sm text-white">Confirm</button>
+                    <button type="submit" id="confirmDashboardBtn" class="btn btn-sm text-white">Confirm</button>
                 </div>
             </form>
         </div>
     </div>
 </div>
 
-<!-- Modal Script handler -->
 <script>
     document.addEventListener('DOMContentLoaded', function () {
-        const confirmModal = document.getElementById('confirmActionModal');
+        const confirmModal = document.getElementById('confirmDashboardModal');
         confirmModal.addEventListener('show.bs.modal', function (event) {
             const button = event.relatedTarget;
             
@@ -220,11 +292,11 @@
             const btnClass = button.getAttribute('data-btn-class');
             const btnText = button.getAttribute('data-btn-text');
 
-            const form = document.getElementById('confirmActionForm');
-            const methodInput = document.getElementById('confirmActionMethod');
-            const modalTitle = document.getElementById('confirmActionModalLabel');
-            const modalText = document.getElementById('confirmActionText');
-            const confirmBtn = document.getElementById('confirmActionBtn');
+            const form = document.getElementById('confirmDashboardForm');
+            const methodInput = document.getElementById('confirmDashboardMethod');
+            const modalTitle = document.getElementById('confirmDashboardModalLabel');
+            const modalText = document.getElementById('confirmDashboardText');
+            const confirmBtn = document.getElementById('confirmDashboardBtn');
 
             form.setAttribute('action', url);
             methodInput.value = method;

@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Enable 2FA - IETI System')
+@section('title', 'Enable 2FA - ' . config('app.name'))
 
 @section('content')
 <div class="container py-5">
@@ -9,7 +9,7 @@
             <div class="card shadow-sm p-4">
                 <div class="text-center mb-4">
                     <h3 class="fw-bold"><i class="fas fa-shield-alt text-info me-2"></i> Enable Two-Factor Authentication</h3>
-                    <p class="text-muted small">Scan the QR code below with your Google Authenticator app.</p>
+                    <p class="text-muted small">This is optional. Scan the QR code with Google Authenticator to add an extra login check.</p>
                 </div>
 
                 @if($errors->any())

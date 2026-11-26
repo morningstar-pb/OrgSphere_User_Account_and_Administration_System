@@ -1,0 +1,8 @@
+/vendor
+/node_modules
+.env
+.env.*
+*.sqlite
+ngrok.exe
+laravel
+database/db_backup

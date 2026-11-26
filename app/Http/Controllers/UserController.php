@@ -2,17 +2,21 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\User;
 use App\Models\AuditTrail;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
+use Symfony\Component\HttpFoundation\JsonResponse;
 
 class UserController extends Controller
 {
     public function index()
     {
         $users = User::orderBy('created_at', 'desc')->paginate(10);
+
         return view('users.index', compact('users'));
     }
 
@@ -20,54 +24,89 @@ class UserController extends Controller
     public function table()
     {
         $users = User::orderBy('created_at', 'desc')->paginate(10);
+
         return view('users._table', compact('users'));
     }
 
-    public function store(Request $request)
+    public function store(Request $request): JsonResponse
     {
-        $request->validate([
-            'username' => 'required|string|unique:users|max:255',
-            'password' => 'required|string|min:6',
-            'role' => 'required|in:admin,standard',
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'username' => 'required|string|max:255|unique:users,username',
+            'email' => 'required|email|max:255|unique:users,email',
+            'department' => 'nullable|string|max:255',
+            'password' => ['required', 'confirmed', Password::min(8)->mixedCase()->numbers()->symbols()],
+            'role' => ['required', Rule::in(['admin', 'manager', 'staff', 'guest'])],
+            'is_active' => 'sometimes|boolean',
         ]);
 
         $user = User::create([
-            'username' => $request->username,
-            'password' => Hash::make($request->password),
-            'role' => $request->role,
-            'is_active' => $request->has('is_active'),
+            'name' => $validated['name'],
+            'username' => $validated['username'],
+            'email' => $validated['email'],
+            'department' => $validated['department'] ?? null,
+            'password' => Hash::make($validated['password']),
+            'role' => $validated['role'],
+            'is_active' => $request->boolean('is_active', true),
         ]);
 
         AuditTrail::create([
             'user_id' => Auth::id(),
             'action_type' => 'Transaction',
-            'description' => 'Created user: ' . $user->username,
+            'description' => 'Created user: '.$user->username,
             'ip_address' => $request->ip(),
         ]);
 
-        return response()->json(['success' => true, 'message' => 'User created successfully.']);
+        return response()->json([
+            'message' => 'User created successfully.',
+            'user' => $user->only(['id', 'name', 'username', 'email', 'department', 'role', 'is_active']),
+        ], 201);
     }
 
-    public function show(User $user)
+    public function show(User $user): JsonResponse
     {
-        return response()->json($user);
+        return response()->json($user->only([
+            'id',
+            'name',
+            'username',
+            'email',
+            'department',
+            'role',
+            'is_active',
+        ]));
     }
 
-    public function update(Request $request, User $user)
+    public function update(Request $request, User $user): JsonResponse
     {
-        $request->validate([
-            'username' => 'required|string|max:255|unique:users,username,' . $user->id,
-            'role' => 'required|in:admin,standard',
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'username' => ['required', 'string', 'max:255', Rule::unique('users', 'username')->ignore($user->id)],
+            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
+            'department' => 'nullable|string|max:255',
+            'password' => ['nullable', 'confirmed', Password::min(8)->mixedCase()->numbers()->symbols()],
+            'role' => ['required', Rule::in(['admin', 'manager', 'staff', 'guest'])],
+            'is_active' => 'required|boolean',
         ]);
 
+        if ($user->id === Auth::id() && $validated['role'] !== 'admin') {
+            return response()->json(['message' => 'You cannot remove your own admin role.'], 422);
+        }
+
+        if ($user->id === Auth::id() && ! $request->boolean('is_active')) {
+            return response()->json(['message' => 'You cannot deactivate your own account.'], 422);
+        }
+
         $data = [
-            'username' => $request->username,
-            'role' => $request->role,
-            'is_active' => $request->has('is_active'),
+            'name' => $validated['name'],
+            'username' => $validated['username'],
+            'email' => $validated['email'],
+            'department' => $validated['department'] ?? null,
+            'role' => $validated['role'],
+            'is_active' => $request->boolean('is_active'),
         ];
 
-        if ($request->filled('password')) {
-            $data['password'] = Hash::make($request->password);
+        if (! empty($validated['password'])) {
+            $data['password'] = Hash::make($validated['password']);
         }
 
         $user->update($data);
@@ -75,11 +114,14 @@ class UserController extends Controller
         AuditTrail::create([
             'user_id' => Auth::id(),
             'action_type' => 'Transaction',
-            'description' => 'Updated user: ' . $user->username,
+            'description' => 'Updated user: '.$user->username,
             'ip_address' => $request->ip(),
         ]);
 
-        return response()->json(['success' => true, 'message' => 'User updated successfully.']);
+        return response()->json([
+            'message' => 'User updated successfully.',
+            'user' => $user->only(['id', 'name', 'username', 'email', 'department', 'role', 'is_active']),
+        ]);
     }
 
     public function destroy(User $user)
@@ -100,7 +142,7 @@ class UserController extends Controller
         AuditTrail::create([
             'user_id' => Auth::id(),
             'action_type' => 'Transaction',
-            'description' => 'Deleted user: ' . $username,
+            'description' => 'Deleted user: '.$username,
             'ip_address' => request()->ip(),
         ]);
 
